@@ -1,0 +1,52 @@
+﻿
+Input file: /htdocs/ebookmaker/cache/20261104141834/3800-h.htm
+
+Validating your uploaded file
+/htdocs/ebookmaker/cache/20261104141834/3800-h.htm
+Validation complete
+
+
+--- Starting ebookmaker processing
+EbookMaker 0.14.6
+Command: ebookmaker --verbose --validate --max-depth 3 --output-dir /htdocs/ebookmaker/cache/20261104141834 --make 'txt.utf-8' --make 'epub' --make 'epub3' --make 'kf8' --make 'kindle' --make 'html' --ebook '3800' --title 'The Ethics' --author 'Benedict de Spinoza' file:///htdocs/ebookmaker/cache/20261104141834/3800-h.htm
+INFO:root:using an HTML5 parser
+INFO:root:picsdir.images output in 3800-images.picsdir
+INFO:root:picsdir.images completed in 0:00:00.022531
+INFO:root:Plain text file /htdocs/ebookmaker/cache/20261104141834/3800-0.txt aborted due to html input
+INFO:root:txt.utf-8 output in 3800-0.txt
+INFO:root:txt.utf-8 completed in 0:00:00.021932
+INFO:root:using an HTML5 parser
+INFO:root:credit text from source file : Produced by Tom Sharpe.  HTML version by Al Haines.
+WARNING	Property: Unknown Property name. [76:3: background-clip]
+WARNING:CSSUTILS:Property: Unknown Property name. [76:3: background-clip]
+INFO:root:validating...
+INFO:root:3800-h.html validates ok.
+INFO:root:html.images output in 3800-h.html
+INFO:root:html.images completed in 0:00:02.201878
+INFO:root:credit text from source file : Produced by Tom Sharpe.  HTML version by Al Haines.
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+INFO:root:validating...
+INFO:root:3800-epub.epub validates ok.
+INFO:root:epub.noimages output in 3800-epub.epub
+INFO:root:epub.noimages completed in 0:00:04.793648
+INFO:root:credit text from source file : Produced by Tom Sharpe.  HTML version by Al Haines.
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+INFO:root:validating...
+INFO:root:3800-images-epub.epub validates ok.
+INFO:root:epub.images output in 3800-images-epub.epub
+INFO:root:epub.images completed in 0:00:05.180458
+INFO:root:kindle.images output in 3800-images-kindle.mobi
+INFO:root:kindle.images completed in 0:00:04.524200
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+INFO:root:credit text from source file : Produced by Tom Sharpe.  HTML version by Al Haines.
+WARNING:cssutils:Property: Unknown Property name. [76:3: background-clip]
+INFO:root:validating...
+INFO:root:3800-images-epub3.epub validates ok.
+INFO:root:epub3.images output in 3800-images-epub3.epub
+INFO:root:epub3.images completed in 0:00:04.734823
+INFO:root:kf8.images output in 3800-kf8-kindle.mobi
+INFO:root:kf8.images completed in 0:00:05.543584
+INFO:root: Finished jobs. Total time: 0:00:28.981762
+--- ebookmaker complete

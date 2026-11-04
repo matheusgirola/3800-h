@@ -1,6 +1,6 @@
 # Cross-reference tooltips for PG eBook #3800: test log and design decisions
 
-*Spinoza, The Ethics (trans. R. H. M. Elwes). Sample covers Part I: Definitions, Axioms, Propositions I–VIII; §3.10 covers the change made for the full book. Last updated 2026-10-06.*
+*Spinoza, The Ethics (trans. R. H. M. Elwes). Sample covers Part I: Definitions, Axioms, Propositions I–VIII; §3.10 and §3.11 cover the changes made for the full book. Last updated 2026-11-04.*
 
 ## 1. Summary
 
@@ -19,6 +19,8 @@ After six iterations, the approach that passes every test so far is **variant D*
 **Why it took six iterations:** Dolphin EasyReader reads aloud any text inside the document content, whether it is hidden with CSS (`display: none`), HTML (`hidden`) or ARIA (`aria-hidden="true"`). Only text held in an attribute is safe. Variant D is the only design found that keeps a styled, keyboard-accessible tooltip, uses `aria-describedby` as PG requested, and is silent in EasyReader.
 
 **Layout change for the full book (§3.10):** in the full book, the pop-up no longer floats over the text. It opens below the line containing the reference, as a full-width float, and pushes the following lines down. A first attempt with a plain block box flickered on hover; §3.10 explains why and how it was fixed.
+
+**Description attribute for the full book (§3.11):** PG's online ebookmaker splits the full book's EPUB 3 into files of at most 300 KB, and an `aria-describedby` that points into another file is an EPUBCheck error (609 of them). The full book therefore carries the cited text in the link's own `aria-description` attribute instead of pointing at the cited paragraph. With this change the full book goes through ebookmaker with no ERROR or CRITICAL messages.
 
 **How it relates to PG's suggestions:** variant D uses `aria-describedby` and `aria-hidden`. It does **not** use `role="tooltip"`, because every way of keeping the tooltip text in an element failed in EasyReader. Section 7 lists every departure and addition.
 
@@ -174,7 +176,7 @@ Effects:
 - **Nothing is hidden.** The pop-up no longer covers the lines below the reference, so they stay readable while it is open.
 - **The reference and its line do not move,** so the pop-up does not flicker, and the pointer can move down onto the pop-up and keep it open (`.tip:hover`).
 - **Cost:** while the pop-up is open, the paragraph is taller.
-- **ebookmaker:** it removed `position`, `left` and `right` from the sample (§3.5). Whether it keeps `float`, `box-sizing`, `background-clip` and the `p::after` rule has not been checked. If it removes `float`, the pop-up falls back to the block-box layout of the first attempt, which still pushes the text down but cuts the line short.
+- **ebookmaker:** it removed `position`, `left` and `right` from the sample (§3.5). In the full-book run (§3.11) it kept `float`, `box-sizing` and the `p::after` rule but dropped `background-clip`.
 - **WCAG 1.4.13:** the "Dismissible" requirement does not apply to additional content that does "not obscure or replace other content". The in-flow pop-up arguably falls under that exception, which would close the Esc-dismissal gap (§3.2, §3.3). W3C's Understanding document does not discuss content that pushes the page down, so this is an interpretation that PG should confirm.
 - The axe-core "incomplete" `color-contrast` items in §3.2 were caused by overlapping positioned elements. They should disappear, but axe has not been re-run.
 
@@ -187,6 +189,46 @@ Verification of the full book after the change:
 - **Not yet re-tested** with this layout: EasyReader, VoiceOver, Apple Books, the ebookmaker EPUB 3, EPUBCheck and axe. Screen-reader behaviour should not change, because the markup and ARIA are the same as in variant D.
 
 The variant D sample (`prototypes/teste_D_describedby.html` / `.epub`), which is the one tested in §3.9, keeps the earlier overlaid layout.
+
+### 3.11 ebookmaker on the full book: `aria-description`
+
+The full book was run through PG's online ebookmaker (0.14.6, with Nu HTML Checker 24.7.30 and EPUBCheck 5.2.1) for the first time on 2026-11-04. The run reported two problems.
+
+**1. Missing ids (fixed).** Fifteen references pointed at ids that did not exist: `p1-app` (the Appendix to Part I), `p4-pref` (the Preface to Part IV) and `p3-emodef-gen` (the General Definition of the Emotions). Items that begin at a heading (prefaces, appendices, the General Definition) never had their first paragraph marked, so the paragraph got no `id`. `build/structure.py` now marks it, and seven paragraphs gained an `id`. The Nu validator currently online (26.11.4), which had been used for every earlier check, does **not** report an `aria-describedby` that points at a missing id. Nu 24.7.30, the version ebookmaker uses, does. A script now checks that every `href` and `aria-describedby` target exists.
+
+**2. `aria-describedby` across EPUB files.** ebookmaker splits any HTML file larger than 300 KB into several XHTML files in the EPUB 3 (`HTMLChunker`, `MAX_CHUNK_SIZE` × 3). The split is by size, at headings or paragraphs. The full book (1.1 MB) became eight files. `aria-describedby` is an IDREF, so it must point at an element in the same file. Every reference whose cited paragraph ended up in another file was an EPUBCheck error, `RSC-005: The aria-describedby attribute must refer to elements in the same document` (609 errors). PG requires no ERROR or CRITICAL messages from ebookmaker. The one-Part sample (§3.9) fitted in a single file, so the problem did not show up there.
+
+The problem cannot be avoided by choosing where ebookmaker splits the book. 475 of the 1288 descriptions cite an item in another Part, and Part III alone is 298 KB, right at the limit. ebookmaker strips all ARIA attributes from EPUB 2 but leaves them unchanged in EPUB 3.
+
+Options considered:
+
+| Option | Result |
+|---|---|
+| **`aria-description` holding the cited text** | No id, so the file split does not matter. **Adopted** |
+| `aria-describedby` only where the cited item is in the same Part, with each Part in its own `<section>` | 475 references lose their description, and Part III could still be split |
+| No description at all | Every reference loses its description |
+| Ask PG to drop cross-file `aria-describedby` in ebookmaker | Blocks the submission until ebookmaker changes |
+
+**Change.** Each reference with a short target (≤ 200 words, as before) now has `aria-description` set to the same text as the pop-up's `data-tip`. References to long notes still get no description. Markup:
+
+```html
+<a class="ref" href="#p1-def3" aria-description="Def. III. By substance, I mean …">Deff. iii.</a><span class="tip" data-tip="Def. III. By substance, I mean …" aria-hidden="true"></span>
+```
+
+`build/build_html.py` keeps both options behind the `DESCRIPTION` setting. The text is now held twice in attributes, so the file grew from 1.09 MB to 1.38 MB.
+
+**Results:**
+
+- **ebookmaker online:** no ERROR or CRITICAL messages. `3800-h.html`, `3800-epub.epub` and `3800-images-epub3.epub` "validate ok". The only messages are cssutils warnings, `Unknown Property name … background-clip`. The earlier EPUBCheck error in ebookmaker's own `toc.xhtml` (§5, #8) did not appear. Output: `prototypes/ebookmaker/full-book/`.
+- **What survives in the EPUB 3:** all 1288 `aria-description`, all 1394 `data-tip` and `aria-hidden`, and the pop-up rule with `float`, `box-sizing` and the `p::after` clear. **`background-clip` is dropped.** As a result, the pop-up's background probably also fills its transparent top border, so it covers the bottom 0.3em of the reference's line. Not yet checked in a reading app. ebookmaker still appends `a[href] { text-decoration: underline }` (§5, #7).
+- **W3C Nu validator (26.11.4):** 0 messages. **CSS validator:** no errors. **Text content:** identical to the original.
+- **Accessible name and description** (`dom-accessibility-api` 0.7.0, and Chromium's `ariaDescription`): name "Deff. iii.", description "Def. III. By substance, …".
+
+**Caveats:**
+
+- `aria-description` is defined in **WAI-ARIA 1.3, which is still a draft**, not a Recommendation. The Nu validator and EPUBCheck accept it.
+- Support in screen readers and reading apps must be **tested**. The text is held in an attribute, like the `title` of variant B, which EasyReader did not speak (§3.7), so EasyReader is expected to stay silent, but this has not been tested. If a reader ignores `aria-description`, its users can still follow the link.
+- The description now repeats the pop-up text: label + statement, without the original numbering and footnote markers (§6, Conventions).
 
 ## 4. Test matrix
 
@@ -206,7 +248,7 @@ The variant D sample (`prototypes/teste_D_describedby.html` / `.epub`), which is
 | **Dolphin EasyReader** | ❌ shown and read | ❌ read | ✅ | ❌ read | ✅ |
 | `role="tooltip"` present | ✅ | ✅ | ❌ | ✅ | ❌ |
 
-The full book (§3.10) uses variant D markup with an in-flow pop-up. So far it has been checked with the Nu and CSS validators, text fidelity and Chromium layout.
+The full book uses variant D markup with an in-flow pop-up (§3.10), with `aria-description` in place of `aria-describedby` (§3.11). So far it has been checked with the Nu and CSS validators, text fidelity, Chromium layout, PG's online ebookmaker (EPUBCheck 5.2.1 included) and the accessible-description computation.
 
 ## 5. Problems found and resolutions
 
@@ -219,17 +261,20 @@ The full book (§3.10) uses variant D markup with an in-flow pop-up. So far it h
 | 5 | ebookmaker EPUB 2 strips all ARIA | Out of scope: PG is abandoning EPUB 2 |
 | 6 | ebookmaker removes CSS positioning | Accepted at first: pop-ups flowed inline in reading apps. The full book now uses the in-flow layout everywhere (§3.10) |
 | 7 | ebookmaker appends `a[href] { text-decoration: underline }` | Cosmetic, open (references get both an underline and the dotted border) |
-| 8 | EPUBCheck error in ebookmaker's own `toc.xhtml` (`aria-label` on `nav`) | Not ours; to be reported to PG |
+| 8 | EPUBCheck error in ebookmaker's own `toc.xhtml` (`aria-label` on `nav`) | Not ours. Did not appear in the full-book run of 2026-11-04 (§3.11) |
 | 9 | Apple Books Speak Selection reads hidden tooltip text | Solved by D, where no tooltip text is in the content (D not yet re-tested in Books) |
 | 10 | EasyReader shows and speaks `display: none` text | Solved by D |
 | 11 | EasyReader speaks `hidden` and `aria-hidden` text | Solved by D |
 | 12 | Minimized `hidden` attribute broke the XHTML (EPUB) build | Written as `hidden="hidden"` |
 | 13 | Nu warnings for `aria-hidden` together with `hidden` | Gone in D |
 | 14 | Full book, first in-flow attempt: pop-up flickered on hover (the link moved when its line lost justification; gap between link and pop-up) | Full-width float below the line, overlapping it by a transparent top border (§3.10) |
+| 15 | Full book: 15 references pointed at missing ids (prefaces, appendices, General Definition of the Emotions); not reported by the current Nu validator | `structure.py` gives their first paragraph an `id`; a script checks every link target (§3.11) |
+| 16 | Full book: ebookmaker splits the EPUB 3 into files ≤ 300 KB, and 609 `aria-describedby` pointing into another file fail EPUBCheck (RSC-005) | `aria-description` holding the cited text (§3.11) |
+| 17 | ebookmaker drops `background-clip` (unknown to cssutils) | Open: the pop-up background may cover the bottom of the reference line in the EPUB (§3.11) |
 
 ## 6. Final implementation (variant D)
 
-Markup, one reference:
+Markup, one reference, as in the variant D sample. **In the full book, `aria-describedby="p1-def3"` is replaced by `aria-description` holding the pop-up text (§3.11).**
 
 ```html
 <p>
@@ -294,7 +339,7 @@ What each audience gets:
 |---|---|
 | Mouse | Styled pop-up below the reference line, pushing the rest of the paragraph down; stays open while the pointer is over it |
 | Keyboard | Visible focus outline and the same pop-up; Enter follows the link |
-| Screen reader | Link name "Deff. iii."; description = the full text of the cited paragraph |
+| Screen reader | Link name "Deff. iii."; description = the full text of the cited paragraph (in the full book, the pop-up text, §3.11) |
 | Text-to-speech / apps ignoring CSS | Hears only "Deff. iii."; can follow the link |
 | Touch | Tapping follows the link (no hover on touch screens) |
 | No CSS at all | Plain internal links; nothing added to the text |
@@ -312,7 +357,7 @@ Conventions:
 
 | PG suggestion | In variant D | Notes |
 |---|---|---|
-| `aria-describedby` | ✅ Used | **Extended:** it points at the original cited paragraph rather than at a tooltip element, so no duplicated hidden text is needed |
+| `aria-describedby` | ✅ Used in the sample; ❌ **replaced in the full book** | In the sample it points at the original cited paragraph rather than at a tooltip element. In the full book, ebookmaker splits the EPUB 3 into several files and cross-file IDREFs fail EPUBCheck, so the cited text is in `aria-description` instead (ARIA 1.3 draft; §3.11) |
 | `role="tooltip"` | ❌ **Not used** | Every variant that kept the text in a tooltip element (§3.2, A, C) was read aloud by EasyReader. The pop-up is now generated content, which has no element to carry the role |
 | WAVE | ❌ **Not run** | The online WAVE only accepts public URLs. axe-core 4.10.2 was used instead, on the §3.2 version only; it has **not** been re-run on D |
 | An ARIA attribute that prevents speech (`aria-hidden`) | ✅ Used, differently | In C it hid the tooltip text (EasyReader ignored it). In D it hides the empty span, so the CSS-generated pop-up is not announced twice |
@@ -341,7 +386,7 @@ Conventions:
 | W3C Nu HTML Checker | 26.9.30 (validator.w3.org/nu) | HTML validity |
 | W3C CSS Validator | CSS level 3 profile (jigsaw.w3.org) | CSS validity |
 | EPUBCheck | 5.4.0 (OpenJDK 11) | EPUB validity |
-| PG ebookmaker | 0.14.6 (ebookmaker.pglaf.org) | Generate PG's EPUB 2/3 and Kindle files |
+| PG ebookmaker | 0.14.6 (ebookmaker.pglaf.org), with Nu 24.7.30 and EPUBCheck 5.2.1 | Generate PG's EPUB 2/3 and Kindle files; PG's required pre-submission check |
 | axe-core | 4.10.2 | Automated accessibility audit |
 | dom-accessibility-api | 0.7.0 | Accessible name/description per the W3C spec |
 | Chromium (Claude browser pane) | n/a | Hover, `innerText`, selection and layout checks |
@@ -361,6 +406,7 @@ Conventions:
 | `prototypes/sample_ebook3800_title.html`, `teste_B_title.epub` | Variant B |
 | `prototypes/teste_C_aria_hidden.html` / `.epub` | Variant C |
 | `prototypes/teste_D_describedby.html` / `.epub` | **Variant D** sample, with the overlaid pop-up tested in §3.9 |
+| `prototypes/ebookmaker/full-book/` | ebookmaker output for the full book with `aria-description` (§3.11): `3800-images-epub3.epub`, `3800-kf8-kindle.mobi`, `output.txt` |
 
 ## 9. Open items and next steps
 
@@ -368,7 +414,8 @@ Conventions:
 2. **Confirm variant D in:** VoiceOver + Safari (description on Tab), the ebookmaker EPUB 3 (check that `data-tip`, `aria-hidden` and the `::after` rule survive), and Apple Books Speak Selection.
 3. **Untested screen readers:** NVDA, JAWS and Narrator (Windows).
 4. **WCAG 1.4.13 Esc dismissal:** the in-flow pop-up of the full book obscures nothing and arguably falls under the requirement's exception (§3.10). Ask PG whether they agree, or whether the lack of Esc dismissal is acceptable in any case.
-5. **Re-test the in-flow layout** of the full book: EasyReader, VoiceOver, Apple Books, the ebookmaker EPUB 3, EPUBCheck and axe.
-6. **Report to PG:** the EPUBCheck error in ebookmaker's `toc.xhtml`, and the appended `a[href]` underline rule.
-7. **Ask PG to confirm** that dropping `role="tooltip"` in favour of variant D is acceptable.
+5. **Re-test the full book** (in-flow layout, `aria-description`): EasyReader, VoiceOver + Safari, Apple Books (the ebookmaker EPUB 3 in `prototypes/ebookmaker/full-book/`), NVDA/JAWS/Narrator if possible, and axe. The ebookmaker run and EPUBCheck pass (§3.11).
+6. **Report to PG:** the appended `a[href]` underline rule. (The EPUBCheck error in ebookmaker's `toc.xhtml` did not appear in the full-book run, §3.11.)
+7. **Ask PG to confirm** that dropping `role="tooltip"`, and replacing `aria-describedby` with `aria-description` in the full book (§3.11), are acceptable.
 8. ~~**Full-book conversion**~~: done 2026-10-06. All five Parts have `id`s and 1394 references are linked (generated by the scripts in `build/`), and the text-fidelity comparison and the validators pass. The pop-up was then made in-flow (§3.10).
+9. **`background-clip` dropped by ebookmaker:** check the pop-up's top edge in the EPUB 3; if it covers the reference line, find a layout that does not need `background-clip`.

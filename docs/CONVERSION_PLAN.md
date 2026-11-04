@@ -266,8 +266,44 @@ curl -s -F "file=@3800-h-tooltips.html;type=text/html" -F "profile=css3" -F "out
   palavras: III. xxxv. nota (a 1.ª frase já é a definição de ciúme citada) e
   V. x. nota.
 
+## ebookmaker online no livro completo (04/11/2026)
+
+O PG exige que o HTML passe pelo ebookmaker online (ebookmaker.pglaf.org)
+sem nenhuma mensagem ERROR ou CRITICAL. A primeira rodada encontrou dois
+problemas. Detalhes no `TOOLTIP_TEST_REPORT.md` §3.11.
+
+1. **Ids que faltavam (corrigido).** Os itens que começam num título
+   (prefácios, apêndices, Definição Geral das Emoções) não punham o `id` no
+   primeiro parágrafo. 15 links apontavam para `p1-app`, `p4-pref` e
+   `p3-emodef-gen`, que não existiam. O `structure.py` agora marca esse
+   parágrafo. **O Nu atual (26.x) não acusa esse erro; o Nu 24.7.30 do
+   ebookmaker acusa.** Conferir sempre, por script, que todo `href` tem alvo.
+2. **`aria-describedby` entre arquivos.** O ebookmaker divide o EPUB 3 em
+   arquivos de até 300 KB, por tamanho; o livro saiu em 8. Um
+   `aria-describedby` que aponta para outro arquivo é erro no EPUBCheck
+   (RSC-005), e foram 609. 475 das 1.288 descrições citam outra Parte, e a
+   Parte III sozinha tem 298 KB, então não adianta escolher onde dividir.
+   **Decisão do usuário (04/11/2026):** testar `aria-description` com o
+   texto do pop-up no próprio link (constante `DESCRIPTION` no
+   `build_html.py`; o modo `aria-describedby` continua disponível). Mesma
+   regra de antes: só alvos de até 200 palavras têm descrição.
+
+Resultado com `aria-description`:
+- ebookmaker sem ERROR nem CRITICAL; os EPUBs saem com "validates ok";
+- sobram só avisos do cssutils sobre `background-clip`, que o ebookmaker
+  descarta do CSS;
+- Nu e CSS sem erros, texto idêntico;
+- o arquivo passou de 1,09 para 1,38 MB.
+
+A saída do ebookmaker está em `prototypes/ebookmaker/full-book/`.
+
+Falta testar no EasyReader, no VoiceOver e no Apple Books.
+`aria-description` é do ARIA 1.3, que ainda é rascunho; o PG precisa
+aceitar a troca.
+
 ## Decisões pendentes
 
 - ~~Notas longas~~: decidido em 05/10/2026 (limite de 200 palavras + excertos manuais); ver “Pop-up”.
-- Nome do arquivo final para envio ao PG (hoje `3800-h-tooltips.html`).
+- Nome do arquivo final para envio ao PG (hoje `3800-h-tooltips.html`). O PG pede minúsculas e uns 12 caracteres; o natural é `3800-h.htm`, substituindo o atual. Foi com esse nome que o arquivo passou pelo ebookmaker.
+- `aria-description` no lugar de `aria-describedby`: testar em leitor de tela e pedir o OK do PG.
 - Teste de leitor de tela / EasyReader no livro completo, quando todas as partes estiverem prontas.

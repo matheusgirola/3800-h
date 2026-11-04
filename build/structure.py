@@ -264,6 +264,10 @@ def parse():
                 current = new("p%d-%s-intro" % (part, re.sub(r"\W+", "", section.lower())[:12] or "x"),
                               "text", "", section.title() or "Text")
             it = current
+            # items opened by a heading (Preface, Appendix, General
+            # Definition of the Emotions) get their id on their first paragraph
+            if not it.paras and it.kind != "text":
+                p["first"] = True
         else:
             p["first"] = True
         p["item"] = it.id

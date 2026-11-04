@@ -24,6 +24,7 @@ docs/
 prototypes/             amostras de teste das variantes (só Parte I, início)
   teste_D_describedby.*   variante D, a adotada
   ebookmaker/             saída e log do ebookmaker do PG para a amostra
+    full-book/              saída do ebookmaker para o livro completo (EPUB 3, Kindle, output.txt)
 ```
 
 ## Regerar
