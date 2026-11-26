@@ -1,6 +1,6 @@
 # Cross-reference tooltips for PG eBook #3800: test log and design decisions
 
-*Spinoza, The Ethics (trans. R. H. M. Elwes). Sample covers Part I: Definitions, Axioms, Propositions I–VIII; §3.10 and §3.11 cover the changes made for the full book. Last updated 2026-11-04.*
+*Spinoza, The Ethics (trans. R. H. M. Elwes). Sample covers Part I: Definitions, Axioms, Propositions I–VIII; §3.10–§3.12 cover the changes made for the full book. Last updated 2026-11-05.*
 
 ## 1. Summary
 
@@ -220,7 +220,7 @@ Options considered:
 **Results:**
 
 - **ebookmaker online:** no ERROR or CRITICAL messages. `3800-h.html`, `3800-epub.epub` and `3800-images-epub3.epub` "validate ok". The only messages are cssutils warnings, `Unknown Property name … background-clip`. The earlier EPUBCheck error in ebookmaker's own `toc.xhtml` (§5, #8) did not appear. Output: `prototypes/ebookmaker/full-book/`.
-- **What survives in the EPUB 3:** all 1288 `aria-description`, all 1394 `data-tip` and `aria-hidden`, and the pop-up rule with `float`, `box-sizing` and the `p::after` clear. **`background-clip` is dropped.** As a result, the pop-up's background probably also fills its transparent top border, so it covers the bottom 0.3em of the reference's line. Not yet checked in a reading app. ebookmaker still appends `a[href] { text-decoration: underline }` (§5, #7).
+- **What survives in the EPUB 3:** all 1288 `aria-description`, all 1394 `data-tip` and `aria-hidden`, and the pop-up rule with `float`, `box-sizing` and the `p::after` clear. **`background-clip` is dropped.** As a result, the pop-up's background also filled its transparent top border and covered the bottom of the reference's line. Apple Books confirmed it (tester's screenshot, 2026-11-05: the pop-up touched the line and hid the descenders and the link's underline). Fixed in §3.12. ebookmaker still appends `a[href] { text-decoration: underline }` (§5, #7).
 - **W3C Nu validator (26.11.4):** 0 messages. **CSS validator:** no errors. **Text content:** identical to the original.
 - **Accessible name and description** (`dom-accessibility-api` 0.7.0, and Chromium's `ariaDescription`): name "Deff. iii.", description "Def. III. By substance, …".
 
@@ -229,6 +229,25 @@ Options considered:
 - `aria-description` is defined in **WAI-ARIA 1.3, which is still a draft**, not a Recommendation. The Nu validator and EPUBCheck accept it.
 - Support in screen readers and reading apps must be **tested**. The text is held in an attribute, like the `title` of variant B, which EasyReader did not speak (§3.7), so EasyReader is expected to stay silent, but this has not been tested. If a reader ignores `aria-description`, its users can still follow the link.
 - The description now repeats the pop-up text: label + statement, without the original numbering and footnote markers (§6, Conventions).
+
+### 3.12 Gap between the line and the pop-up (e-books)
+
+ebookmaker adds `class="x-ebookmaker x-ebookmaker-3"` to the `<body>` of every EPUB 3 file, which lets a stylesheet target e-books only. Two changes:
+
+- **E-books:** a rule scoped to `.x-ebookmaker` gives the pop-up a plain 1px top border and a `margin-top` of 0.5em, with no overlap and no `box-shadow`. It does not depend on `background-clip`.
+- **HTML:** the transparent top border went from 0.3em to 0.55em. The −0.3em overlap still bridges the pointer from the link to the pop-up, and the visible edge now sits 0.25em below the line instead of touching it.
+
+Measured in Chromium at a 16 px font, from the bottom of the link (including its dotted underline) to the visible top of the pop-up:
+
+| Version | Gap |
+|---|---|
+| E-book before the change (simulated: `x-ebookmaker` off, `background-clip` removed) | −1 px (overlaps the line) |
+| HTML after the change | 6.5 px |
+| E-book after the change (simulated: `x-ebookmaker` on, `background-clip` removed) | 6.25 px |
+
+Trade-off in e-books: the gap is real, so in a reading app with a mouse (Apple Books on macOS), moving the pointer from the link down onto the pop-up closes it. Keyboard focus, touch and hover on the link itself are not affected.
+
+ebookmaker run (2026-11-05): still no ERROR or CRITICAL messages. The `.x-ebookmaker` rule is present in the EPUB 3's stylesheet. Output: `prototypes/ebookmaker/full-book/`. The rendering in Apple Books still has to be confirmed by the tester.
 
 ## 4. Test matrix
 
@@ -270,7 +289,7 @@ The full book uses variant D markup with an in-flow pop-up (§3.10), with `aria-
 | 14 | Full book, first in-flow attempt: pop-up flickered on hover (the link moved when its line lost justification; gap between link and pop-up) | Full-width float below the line, overlapping it by a transparent top border (§3.10) |
 | 15 | Full book: 15 references pointed at missing ids (prefaces, appendices, General Definition of the Emotions); not reported by the current Nu validator | `structure.py` gives their first paragraph an `id`; a script checks every link target (§3.11) |
 | 16 | Full book: ebookmaker splits the EPUB 3 into files ≤ 300 KB, and 609 `aria-describedby` pointing into another file fail EPUBCheck (RSC-005) | `aria-description` holding the cited text (§3.11) |
-| 17 | ebookmaker drops `background-clip` (unknown to cssutils) | Open: the pop-up background may cover the bottom of the reference line in the EPUB (§3.11) |
+| 17 | ebookmaker drops `background-clip` (unknown to cssutils); in Apple Books the pop-up covered the bottom of the reference line | E-book-only rule under `.x-ebookmaker`: plain border and a 0.5em gap (§3.12) |
 
 ## 6. Final implementation (variant D)
 
@@ -317,7 +336,7 @@ a.ref:focus + .tip::after,
   background-clip: padding-box;
   color: black;
   border: 1px solid #b8a878;
-  border-top: 0.3em solid transparent;
+  border-top: 0.55em solid transparent;  /* 0.3em overlap + 0.25em gap */
   box-shadow: inset 0 1px #b8a878;  /* the visible top edge */
   font-size: 0.9em;
   font-style: normal;
@@ -325,6 +344,16 @@ a.ref:focus + .tip::after,
   text-align: left;
   text-indent: 0;
   white-space: normal;
+}
+
+/* E-books only (ebookmaker adds class x-ebookmaker to the body and
+   drops background-clip): a plain gap instead of the overlap (§3.12). */
+.x-ebookmaker a.ref:hover + .tip::after,
+.x-ebookmaker a.ref:focus + .tip::after,
+.x-ebookmaker .tip:hover::after {
+  margin-top: 0.5em;
+  border-top: 1px solid #b8a878;
+  box-shadow: none;
 }
 
 /* Briefly highlight the paragraph reached by following a reference. */
@@ -418,4 +447,4 @@ Conventions:
 6. **Report to PG:** the appended `a[href]` underline rule. (The EPUBCheck error in ebookmaker's `toc.xhtml` did not appear in the full-book run, §3.11.)
 7. **Ask PG to confirm** that dropping `role="tooltip"`, and replacing `aria-describedby` with `aria-description` in the full book (§3.11), are acceptable.
 8. ~~**Full-book conversion**~~: done 2026-10-06. All five Parts have `id`s and 1394 references are linked (generated by the scripts in `build/`), and the text-fidelity comparison and the validators pass. The pop-up was then made in-flow (§3.10).
-9. **`background-clip` dropped by ebookmaker:** check the pop-up's top edge in the EPUB 3; if it covers the reference line, find a layout that does not need `background-clip`.
+9. ~~**`background-clip` dropped by ebookmaker**~~: fixed with an `.x-ebookmaker` rule (§3.12); confirm in Apple Books with the new EPUB 3.

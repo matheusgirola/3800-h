@@ -297,7 +297,18 @@ Resultado com `aria-description`:
 
 A saída do ebookmaker está em `prototypes/ebookmaker/full-book/`.
 
-Falta testar no EasyReader, no VoiceOver e no Apple Books.
+**Distância do pop-up no EPUB (05/11/2026).** No Apple Books, o pop-up
+encostava na linha e cobria a base das letras: sem `background-clip`, o fundo
+pinta a borda superior transparente que sobe 0,3em sobre a linha. Agora:
+- uma regra só para e-books (`.x-ebookmaker`, classe que o ebookmaker põe no
+  `<body>`) usa uma borda simples e uma margem de 0,5em;
+- no HTML, a borda transparente passou para 0,55em, deixando 0,25em visíveis.
+
+As duas versões ficam a uns 6 px da linha (fonte de 16 px). No e-book, mover
+o mouse do link para o pop-up o fecha; o teclado e o toque não mudam
+(relatório §3.12).
+
+Falta testar no EasyReader, no VoiceOver e no Apple Books (o EPUB novo).
 `aria-description` é do ARIA 1.3, que ainda é rascunho; o PG precisa
 aceitar a troca.
 

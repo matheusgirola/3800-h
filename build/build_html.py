@@ -106,7 +106,8 @@ table.toc td { text-align: left; vertical-align: top; width: 20%; }
    lines down, instead of covering them. That line itself does not
    change, so the reference stays under the pointer. The pop-up's
    transparent top border overlaps the bottom of the line, leaving no
-   gap that would close it as the pointer moves onto it. */
+   gap that would close it as the pointer moves onto it; the border is
+   thicker than the overlap, so a small visible gap remains. */
 a.ref {
   color: inherit;
   text-decoration: none;
@@ -131,7 +132,7 @@ a.ref:focus + .tip::after,
   background-clip: padding-box;
   color: black;
   border: 1px solid #b8a878;
-  border-top: 0.3em solid transparent;
+  border-top: 0.55em solid transparent;  /* 0.3em overlap + 0.25em gap */
   box-shadow: inset 0 1px #b8a878;  /* the visible top edge */
   font-size: 0.9em;
   font-style: normal;
@@ -139,6 +140,18 @@ a.ref:focus + .tip::after,
   text-align: left;
   text-indent: 0;
   white-space: normal;
+}
+
+/* E-books: ebookmaker adds the class x-ebookmaker to the body and drops
+   background-clip, so the background would also fill the transparent
+   top border and cover the bottom of the reference's line. There, the
+   pop-up starts below the line with a plain border instead. */
+.x-ebookmaker a.ref:hover + .tip::after,
+.x-ebookmaker a.ref:focus + .tip::after,
+.x-ebookmaker .tip:hover::after {
+  margin-top: 0.5em;
+  border-top: 1px solid #b8a878;
+  box-shadow: none;
 }
 
 /* Briefly highlight the paragraph reached by following a reference. */
